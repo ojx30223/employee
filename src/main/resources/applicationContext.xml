@@ -1,39 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <beans xmlns="http://www.springframework.org/schema/beans"
-       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
        xmlns:tx="http://www.springframework.org/schema/tx"
-       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
-    <!-- 扫描业务类 -->
-    <context:component-scan base-package="com.ssmbook2020.service"/>
-    <!-- 加载属性配置文件，并且将键和值放在容器中 -->
-    <context:property-placeholder location="classpath:jdbc.properties"/>
-    <!-- 配置数据源对象 -->
-    <bean class="com.alibaba.druid.pool.DruidDataSource" id="dataSource">
-        <!--连接字符串 -->
-        <property name="url" value="${jdbc.url}"/>
-        <!--用户名-->
-        <property name="username" value="${jdbc.username}"/>
-        <!--密码-->
-        <property name="password" value="${jdbc.password}"/>
-        <!--驱动名字-->
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans
+        http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://www.springframework.org/schema/context
+        http://www.springframework.org/schema/context/spring-context.xsd
+        http://www.springframework.org/schema/tx
+        http://www.springframework.org/schema/tx/spring-tx.xsd">
+
+    <!-- 1. 加载外部属性文件（db.properties） -->
+    <!-- ignore-unresolvable="true"：忽略无法解析的属性，避免多属性文件冲突，可保留 -->
+    <context:property-placeholder location="classpath:db.properties" ignore-unresolvable="true"/>
+
+    <!-- 2. 组件扫描（优化：精准扫描Service、Pattern包，无需扫描整个com.ssmbook2020，提升启动速度） -->
+    <!-- 无需排除Controller，直接扫描非Controller包，更高效 -->
+    <context:component-scan base-package="com.ssmbook2020.service, com.ssmbook2020.pattern"/>
+
+    <!-- 3. 配置Druid数据源（保持原有配置，属性从db.properties读取，无需修改） -->
+    <bean id="dataSource" class="com.alibaba.druid.pool.DruidDataSource" destroy-method="close">
         <property name="driverClassName" value="${jdbc.driver}"/>
+        <property name="url" value="${jdbc.url}"/>
+        <property name="username" value="${jdbc.username}"/>
+        <property name="password" value="${jdbc.password}"/>
+        <!-- 连接池参数，从属性文件读取，配置合理 -->
+        <property name="initialSize" value="${jdbc.initialSize}"/>
+        <property name="maxActive" value="${jdbc.maxActive}"/>
+        <property name="maxWait" value="${jdbc.maxWait}"/>
+        <property name="validationQuery" value="${jdbc.validationQuery}"/>
+        <property name="testOnBorrow" value="false"/>
+        <property name="testOnReturn" value="false"/>
+        <property name="testWhileIdle" value="true"/>
     </bean>
-    <!-- 会话工厂类 -->
-    <bean class="org.mybatis.spring.SqlSessionFactoryBean">
-        <!--指定数据源-->
+
+    <!-- 4. 配置MyBatis的SqlSessionFactory（优化：删除重复的typeAliasesPackage配置） -->
+    <bean id="sqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
+        <!-- 关联Druid数据源 -->
         <property name="dataSource" ref="dataSource"/>
-        <!--指定mybatis的核心配置文件-->
+        <!-- 关联MyBatis核心配置文件（已配置实体类别名，此处无需重复配置） -->
         <property name="configLocation" value="classpath:mybatis-config.xml"/>
+        <!-- 扫描Mapper映射文件（对应resources/mapper/下的BookMapper.xml，路径正确） -->
+        <property name="mapperLocations" value="classpath:mapper/*.xml"/>
     </bean>
-    <!-- DAO代理类 -->
+
+    <!-- 5. 配置Mapper扫描器（优化：删除冗余的sqlSessionFactoryBeanName属性） -->
+    <!-- 自动扫描com.ssmbook2020.dao下的所有Mapper接口（包括BookDao），生成代理Bean -->
     <bean class="org.mybatis.spring.mapper.MapperScannerConfigurer">
-        <!-- 对dao包中所有的接口生成代理对象 -->
         <property name="basePackage" value="com.ssmbook2020.dao"/>
     </bean>
-    <!-- 事务管理器 -->
-    <bean class="org.springframework.jdbc.datasource.DataSourceTransactionManager" id="transactionManager">
+
+    <!-- 6. 配置事务管理器（基于数据源的事务管理器，配置正确） -->
+    <bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
         <property name="dataSource" ref="dataSource"/>
     </bean>
-    <!-- 注解式事务 -->
-    <tx:annotation-driven/>
+
+    <!-- 7. 开启注解式事务（支持@Transactional注解，配置正确） -->
+    <tx:annotation-driven transaction-manager="transactionManager"/>
+
+    <!-- 8. 配置自定义Bean（观察者主题，保持原有配置即可） -->
+    <bean id="notificationSubject" class="com.ssmbook2020.pattern.observer.NotificationSubject"/>
+
 </beans>

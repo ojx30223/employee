@@ -1,19 +1,27 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE configuration
         PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-config.dtd">
 <configuration>
-
+    <!-- 环境配置（Spring整合后，此处环境配置会被Spring覆盖，仅保留基础配置） -->
     <settings>
-        <!--在控制台显示SQL语句-->
-        <setting name="logImpl" value="STDOUT_LOGGING"/>
-        <!--映射下划线为驼峰命名法-->
+        <!-- 开启驼峰命名自动转换（数据库下划线→实体类驼峰） -->
         <setting name="mapUnderscoreToCamelCase" value="true"/>
+        <!-- 开启延迟加载 -->
+        <setting name="lazyLoadingEnabled" value="true"/>
+        <!-- 关闭积极加载 -->
+        <setting name="aggressiveLazyLoading" value="false"/>
+        <!-- 日志实现（可选，开发环境开启） -->
+        <setting name="logImpl" value="SLF4J"/>
+        <!-- 开启二级缓存 -->
+        <setting name="cacheEnabled" value="true"/>
     </settings>
 
-    <!--定义实体类别名-->
+    <!-- 类型别名（简化Mapper中参数类型写法） -->
     <typeAliases>
+        <!-- 扫描实体包，别名默认为类名小写 -->
         <package name="com.ssmbook2020.entity"/>
     </typeAliases>
+
 
 </configuration>

@@ -2,15 +2,12 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>管理员登录 - 员工管理系统</title>
-    <!-- 引入Vue -->
-    <script type="text/javascript" src="js/vue.js"></script>
-    <!-- 引入Element-UI样式 -->
-    <link rel="stylesheet" href="element-ui/lib/theme-chalk/index.css">
-    <!-- 引入Element-UI组件库 -->
-    <script src="element-ui/lib/index.js"></script>
-    <!-- 引入Axios -->
-    <script src="js/axios-0.19.0.js"></script>
+    <title>管理员登录 - 图书管理系统</title>
+    <!-- 优先使用CDN引入，保证Vue2与Element-UI 2.x版本兼容，避免本地路径问题 -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-ui@2.15.14/lib/theme-chalk/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/element-ui@2.15.14/lib/index.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@0.19.0/dist/axios.min.js"></script>
 
     <style>
         * {
@@ -35,6 +32,7 @@
             border-radius: 8px;
             box-shadow: 0 2px 12px rgba(0,0,0,0.1);
             padding: 30px;
+            margin: 0 !important; /* 覆盖Element-UI卡片默认内边距，避免布局错乱 */
         }
         .login-title {
             text-align: center;
@@ -49,7 +47,8 @@
 <div id="loginApp">
     <div class="login-wrap">
         <el-card class="login-card">
-            <div class="login-title">员工管理系统 - 管理员登录</div>
+            <!-- 调整为图书管理系统标题 -->
+            <div class="login-title">图书管理系统 - 管理员登录</div>
             <el-form
                     :model="loginForm"
                     :rules="loginRules"
@@ -60,7 +59,7 @@
                 <el-form-item label="用户名" prop="username">
                     <el-input
                             v-model="loginForm.username"
-                            placeholder="请输入登录用户名"
+                            placeholder="请输入图书管理系统用户名"
                             prefix-icon="el-icon-user"
                             clearable
                     ></el-input>
@@ -69,7 +68,7 @@
                     <el-input
                             v-model="loginForm.password"
                             type="password"
-                            placeholder="请输入登录密码"
+                            placeholder="请输入图书管理系统密码"
                             prefix-icon="el-icon-lock"
                             show-password
                     ></el-input>
@@ -79,8 +78,10 @@
                             type="primary"
                             style="width: 100%;"
                             @click="handleLogin"
+                            :disabled="isLoginLoading" <!-- 防止重复提交 -->
                     >
-                        登录
+                    <i class="el-icon-loading" v-if="isLoginLoading"></i> <!-- 登录加载动画 -->
+                    登录
                     </el-button>
                 </el-form-item>
             </el-form>
@@ -89,7 +90,12 @@
 </div>
 
 <script>
-    // 初始化Vue实例
+    // 配置axios基础路径（相对路径，自动适配项目上下文，无需硬编码，贴合图书系统部署）
+    axios.defaults.baseURL = '';
+    // 统一设置POST请求头，避免重复编写
+    axios.defaults.headers.post['Content-Type'] = 'application/json;charset=utf-8';
+
+    // 初始化Vue实例（适配图书管理系统业务）
     new Vue({
         el: '#loginApp',
         data() {
@@ -99,7 +105,7 @@
                     username: '',
                     password: ''
                 },
-                // 表单校验规则
+                // 表单校验规则（保持不变，通用有效）
                 loginRules: {
                     username: [
                         { required: true, message: '请输入用户名', trigger: 'blur' }
@@ -108,37 +114,73 @@
                         { required: true, message: '请输入密码', trigger: 'blur' },
                         { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
                     ]
-                }
+                },
+                isLoginLoading: false // 登录加载状态（防止重复点击提交）
             }
         },
         methods: {
-            // 处理登录逻辑
+            // 处理图书管理系统登录逻辑
             handleLogin() {
-                // 先校验表单
+                // 先进行表单校验
                 this.$refs.loginFormRef.validate((valid) => {
                     if (valid) {
-                        // 表单校验通过，发送登录请求（已修改：加上项目上下文路径）
+                        // 开启加载状态，禁用登录按钮
+                        this.isLoginLoading = true;
+
                         axios({
-                            url: '/chapter11_employee_war_exploded/login/doLogin',
+                            url: '/login/doLogin', // 相对路径，自动适配图书系统项目上下文，避免404
                             method: 'post',
-                            data: this.loginForm,
-                            headers: {
-                                'Content-Type': 'application/json;charset=utf-8'
-                            }
+                            data: this.loginForm
                         }).then(resp => {
+                            // 关闭加载状态
+                            this.isLoginLoading = false;
+
                             if (resp.data.success) {
-                                this.$message.success('登录成功！');
-                                // 登录成功跳转员工页面（已修改：加上项目上下文路径）
-                                window.location.href = '/chapter11_employee_war_exploded/employee.html';
+                                this.$message.success('登录成功！即将进入图书管理系统');
+
+                                // 存储登录凭证（供后续图书列表、借阅记录等页面使用，关键！）
+                                // token：接口鉴权使用（贴合你之前图书代码中的librarySingleton.getToken()）
+                                if (resp.data.data.token) {
+                                    localStorage.setItem('libraryToken', resp.data.data.token);
+                                }
+                                // 用户信息：判断登录身份、获取用户ID（用于借阅操作）
+                                if (resp.data.data.userInfo) {
+                                    localStorage.setItem('libraryUser', JSON.stringify(resp.data.data.userInfo));
+                                }
+
+                                // 跳转至图书管理系统的核心页面（图书列表，贴合你之前的代码）
+                                // 相对路径，自动适配项目上下文，无需硬编码
+                                window.location.href = '/bookList.html';
                             } else {
-                                this.$message.error(resp.data.message);
+                                this.$message.error(resp.data.message || '登录失败，请重试');
                             }
                         }).catch(error => {
-                            this.$message.error('网络异常，请重试！');
-                            console.error('登录请求失败：', error);
+                            // 关闭加载状态
+                            this.isLoginLoading = false;
+
+                            // 细致化错误提示，方便排查问题（图书系统接口调试更高效）
+                            let errorMsg = '网络异常，请重试！';
+                            if (error.response) {
+                                // 根据后端响应状态码，给出精准提示
+                                switch (error.response.status) {
+                                    case 404:
+                                        errorMsg = '登录接口不存在，请检查图书系统后端配置';
+                                        break;
+                                    case 500:
+                                        errorMsg = '服务器内部错误，请联系图书系统管理员';
+                                        break;
+                                    case 401:
+                                        errorMsg = '用户名或密码错误，登录失败';
+                                        break;
+                                    default:
+                                        errorMsg = `请求失败（状态码：${error.response.status}）`;
+                                }
+                            }
+                            this.$message.error(errorMsg);
+                            console.error('图书管理系统登录请求失败：', error);
                         });
                     } else {
-                        this.$message.warning('请完善登录信息！');
+                        this.$message.warning('请完善登录信息后再提交！');
                         return false;
                     }
                 });
