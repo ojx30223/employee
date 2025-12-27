@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>管理员登录 - 员工管理系统</title>
+    <!-- 引入Vue -->
+    <script type="text/javascript" src="js/vue.js"></script>
+    <!-- 引入Element-UI样式 -->
+    <link rel="stylesheet" href="element-ui/lib/theme-chalk/index.css">
+    <!-- 引入Element-UI组件库 -->
+    <script src="element-ui/lib/index.js"></script>
+    <!-- 引入Axios -->
+    <script src="js/axios-0.19.0.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #f0f2f5;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        .login-wrap {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-card {
+            width: 400px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        .login-title {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 600;
+            color: #1989fa;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+<div id="loginApp">
+    <div class="login-wrap">
+        <el-card class="login-card">
+            <div class="login-title">员工管理系统 - 管理员登录</div>
+            <el-form
+                    :model="loginForm"
+                    :rules="loginRules"
+                    ref="loginFormRef"
+                    label-width="80px"
+                    size="medium"
+            >
+                <el-form-item label="用户名" prop="username">
+                    <el-input
+                            v-model="loginForm.username"
+                            placeholder="请输入登录用户名"
+                            prefix-icon="el-icon-user"
+                            clearable
+                    ></el-input>
+                </el-form-item>
+                <el-form-item label="密码" prop="password">
+                    <el-input
+                            v-model="loginForm.password"
+                            type="password"
+                            placeholder="请输入登录密码"
+                            prefix-icon="el-icon-lock"
+                            show-password
+                    ></el-input>
+                </el-form-item>
+                <el-form-item style="margin-bottom: 0;">
+                    <el-button
+                            type="primary"
+                            style="width: 100%;"
+                            @click="handleLogin"
+                    >
+                        登录
+                    </el-button>
+                </el-form-item>
+            </el-form>
+        </el-card>
+    </div>
+</div>
+
+<script>
+    // 初始化Vue实例
+    new Vue({
+        el: '#loginApp',
+        data() {
+            return {
+                // 登录表单数据
+                loginForm: {
+                    username: '',
+                    password: ''
+                },
+                // 表单校验规则
+                loginRules: {
+                    username: [
+                        { required: true, message: '请输入用户名', trigger: 'blur' }
+                    ],
+                    password: [
+                        { required: true, message: '请输入密码', trigger: 'blur' },
+                        { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
+                    ]
+                }
+            }
+        },
+        methods: {
+            // 处理登录逻辑
+            handleLogin() {
+                // 先校验表单
+                this.$refs.loginFormRef.validate((valid) => {
+                    if (valid) {
+                        // 表单校验通过，发送登录请求（已修改：加上项目上下文路径）
+                        axios({
+                            url: '/chapter11_employee_war_exploded/login/doLogin',
+                            method: 'post',
+                            data: this.loginForm,
+                            headers: {
+                                'Content-Type': 'application/json;charset=utf-8'
+                            }
+                        }).then(resp => {
+                            if (resp.data.success) {
+                                this.$message.success('登录成功！');
+                                // 登录成功跳转员工页面（已修改：加上项目上下文路径）
+                                window.location.href = '/chapter11_employee_war_exploded/employee.html';
+                            } else {
+                                this.$message.error(resp.data.message);
+                            }
+                        }).catch(error => {
+                            this.$message.error('网络异常，请重试！');
+                            console.error('登录请求失败：', error);
+                        });
+                    } else {
+                        this.$message.warning('请完善登录信息！');
+                        return false;
+                    }
+                });
+            }
+        }
+    });
+</script>
+</body>
+</html>

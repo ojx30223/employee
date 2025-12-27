@@ -1,0 +1,81 @@
+@startuml 员工管理系统用例图（完整版）
+' 1. 定义多角色参与者（覆盖系统核心使用者）
+actor 系统管理员
+actor 人事专员
+actor 普通员工
+
+' 2. 定义细分用例（按角色+业务维度拆分，无特殊符号/行内备注）
+' 系统级通用用例
+usecase "系统登录" as UC1
+usecase "密码修改" as UC2
+usecase "操作日志查看" as UC3
+
+' 管理员专属用例
+usecase "角色权限管理" as UC4
+usecase "系统参数配置" as UC5
+usecase "部门结构管理" as UC6
+
+' 人事专员专属用例
+usecase "员工信息新增" as UC7
+usecase "员工信息编辑" as UC8
+usecase "员工信息删除" as UC9
+usecase "员工信息查询" as UC10
+usecase "员工考勤管理" as UC11
+usecase "员工薪资核算" as UC12
+
+' 普通员工专属用例
+usecase "个人信息查看" as UC13
+usecase "考勤记录查询" as UC14
+usecase "薪资明细查看" as UC15
+
+' 3. 建立角色-用例关联关系（核心业务逻辑）
+' 系统管理员（最高权限）
+系统管理员 -- UC1
+系统管理员 -- UC2
+系统管理员 -- UC3
+系统管理员 -- UC4
+系统管理员 -- UC5
+系统管理员 -- UC6
+
+' 人事专员（核心业务操作）
+人事专员 -- UC1
+人事专员 -- UC2
+人事专员 -- UC7
+人事专员 -- UC8
+人事专员 -- UC9
+人事专员 -- UC10
+人事专员 -- UC11
+人事专员 -- UC12
+
+' 普通员工（仅查看/基础操作）
+普通员工 -- UC1
+普通员工 -- UC2
+普通员工 -- UC13
+普通员工 -- UC14
+普通员工 -- UC15
+
+' 4. 用例关联关系（包含/扩展，适配低版本语法）
+' “员工信息查询”包含“条件筛选查询”（扩展用例）
+usecase "条件筛选查询" as UC10_1
+UC10 -[includes]-> UC10_1
+
+' “系统登录”扩展“忘记密码”（可选流程）
+usecase "忘记密码" as UC1_1
+UC1 -[extends]-> UC1_1
+
+' 5. 低版本适配样式（避免渲染报错，仅基础样式）
+skinparam actor {
+    BackgroundColor #LightBlue
+    BorderColor #Blue
+    FontSize 11
+}
+skinparam usecase {
+    BackgroundColor #LightYellow
+    BorderColor #Orange
+    FontSize 10
+}
+skinparam line {
+    Color #0066CC
+    Thickness 1
+}
+@enduml

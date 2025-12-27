@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd http://www.springframework.org/schema/mvc https://www.springframework.org/schema/mvc/spring-mvc.xsd">
+    <!--1. 控制器包的注解扫描 -->
+    <context:component-scan base-package="com.ssmbook2020.controller"/>
+    <!--2. 视图解析器-->
+    <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver"/>
+    <!--3. 注册mvc驱动-->
+    <mvc:annotation-driven/>
+    <!--4. 静态资源由默认Servlet处理-->
+    <mvc:default-servlet-handler/>
+
+    <!-- 登录拦截器配置 -->
+    <mvc:interceptors>
+        <mvc:interceptor>
+            <!-- 拦截所有请求 -->
+            <mvc:mapping path="/**"/>
+            <!-- 排除不需要拦截的路径 -->
+            <mvc:exclude-mapping path="/login.html"/>
+            <mvc:exclude-mapping path="/login/doLogin"/>
+            <mvc:exclude-mapping path="/js/**"/>
+            <mvc:exclude-mapping path="/element-ui/**"/>
+            <mvc:exclude-mapping path="/css/**"/>
+            <!-- 注册拦截器 -->
+            <bean class="com.ssmbook2020.interceptor.LoginInterceptor"/>
+        </mvc:interceptor>
+    </mvc:interceptors>
+</beans>

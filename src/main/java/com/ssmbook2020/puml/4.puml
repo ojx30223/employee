@@ -1,0 +1,37 @@
+@startuml 管理员删除员工信息顺序图（登录后版）
+' 定义参与者（适配登录后鉴权逻辑，移除权限校验模块）
+actor "管理员（已登录）" as Admin
+participant "员工管理模块" as EmpMod
+participant "数据关联校验模块" as RelCheckMod
+participant "数据库模块" as DBMod
+
+' 样式保持与之前统一，提升文档一致性
+skinparam actor {
+    BackgroundColor #LightBlue
+    BorderColor #Blue
+}
+skinparam participant {
+    BackgroundColor #LightGray
+    BorderColor #Gray
+}
+skinparam message {
+    Color #0066CC
+    ArrowColor #0066CC
+}
+
+' 时序流程（核心保留二次确认、关联校验、数据库操作）
+Admin -> EmpMod : 1. 员工删除请求（选择目标员工）
+EmpMod --> Admin : 2. 二次确认请求（是否确认删除？）
+Admin -> EmpMod : 3. 确认删除（操作确认）
+EmpMod -> RelCheckMod : 4. 数据关联校验请求（检查关联业务）
+RelCheckMod --> EmpMod : 5. 关联校验结果（无关联/有关联）
+
+alt 有关联未完成业务
+    EmpMod --> Admin : 6. 删除失败反馈（存在关联业务）
+else 无关联业务
+    EmpMod -> DBMod : 6. 数据库删除请求（提交员工ID）
+    DBMod --> EmpMod : 7. 数据删除结果（成功/失败）
+    EmpMod --> Admin : 8. 删除结果反馈（成功/失败）
+end
+
+@enduml
